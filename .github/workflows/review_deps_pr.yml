@@ -70,7 +70,7 @@ jobs:
       # GITHUB_TOKEN では Dependabot alert を参照できないので、Claude には GitHub App のトークンを渡す
       - name: Create GitHub App token
         id: app-token
-        uses: actions/create-github-app-token@v3.3.0
+        uses: actions/create-github-app-token@v3.4.0
         with:
           client-id: Iv23liLTmtkfA2p609M7
           private-key: ${{ secrets.REVIEW_DEPS_PR_APP_PRIVATE_KEY }}
