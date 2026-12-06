@@ -73,8 +73,8 @@ jobs:
           REPO: jdx/jactionlint
           ASSET: "*_linux_amd64.tar.gz"
           # renovate: depName=jdx/jactionlint
-          TAG: v2.6.0
-          ASSET_SHA256: d5400967b8f0d3a5ae9a4cee21f56400a50eb3f05d0cbb4ef17184f17f0760c8
+          TAG: v2.7.0
+          ASSET_SHA256: a86405db17b2dd04c0b431d07da7c4cc3ff49f13f5b3c0f72d732d72af4bee7a
           SIGNER_WORKFLOW: jdx/jactionlint/.github/workflows/release.yaml
           EXECUTABLE: jactionlint
         run: |
