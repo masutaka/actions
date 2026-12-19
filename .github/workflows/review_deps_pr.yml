@@ -17,6 +17,10 @@ on:
         description: review_deps_pr 用の GitHub App の private key
         required: true
 
+concurrency:
+  group: review-deps-pr-${{ inputs.pr-number }}
+  cancel-in-progress: true
+
 defaults:
   run:
     shell: bash
@@ -156,9 +160,43 @@ jobs:
         with:
           name: review
 
-      - name: Post review as PR comment
+      # 投稿に失敗したときに古いレビューだけが隠れないよう、投稿してから隠す
+      - name: Post review and hide previous ones
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          OWNER: ${{ github.repository_owner }}
+          REPO_NAME: ${{ github.event.repository.name }}
           PR_NUMBER: ${{ needs.review.outputs.pr-number }}
-        run: gh pr comment "${PR_NUMBER}" --body-file "pr-review-${PR_NUMBER}.md"
+          MARKER: '<!-- masutaka/actions review_deps_pr -->'
+        run: |
+          # shellcheck disable=SC2016
+          previous_ids=$(gh api graphql \
+            -f owner="${OWNER}" -f name="${REPO_NAME}" -F number="${PR_NUMBER}" \
+            -f query='
+              query($owner: String!, $name: String!, $number: Int!) {
+                repository(owner: $owner, name: $name) {
+                  pullRequest(number: $number) {
+                    comments(last: 100) {
+                      nodes { id isMinimized body author { login } }
+                    }
+                  }
+                }
+              }' \
+            --jq '.data.repository.pullRequest.comments.nodes[]
+              | select(.author.login == "github-actions" and (.isMinimized | not) and (.body | contains($ENV.MARKER)))
+              | .id')
+
+          body_file="pr-review-${PR_NUMBER}.md"
+          printf '\n%s\n' "${MARKER}" >> "${body_file}"
+          gh pr comment "${PR_NUMBER}" --body-file "${body_file}"
+
+          for id in ${previous_ids}; do
+            # shellcheck disable=SC2016
+            gh api graphql -f id="${id}" -f query='
+              mutation($id: ID!) {
+                minimizeComment(input: { subjectId: $id, classifier: OUTDATED }) {
+                  minimizedComment { isMinimized }
+                }
+              }' > /dev/null
+          done

@@ -11,6 +11,10 @@
 - `review` job で Claude がレビューし、結果を artifact に保存する
 - `GITHUB_TOKEN` では Dependabot alert を参照できないので、Claude には GitHub App のトークンを渡す。権限はそのリポジトリの読み取りだけ
 - `comment` job が artifact を PR にコメントする。この job では Claude を動かさない
+- 同じ PR への過去のレビューコメントは、新しいコメントを投稿したあとに OUTDATED として隠す
+- 同じ PR のレビューが重なったら、実行中の古いほうをキャンセルする
+- 使用例では、PR の作成時と、開いている PR のタイトルが変わったときにレビューする。rebase だけの更新ではレビューしない
+- メジャー更新やグループ更新では、バージョンが変わってもタイトルが変わらないことがある。そのときは `workflow_dispatch` で手動でレビューする
 - Claude に許可するツールは `ghro`（`gh` へのシンボリックリンク）・`gh pr checks`・`Read`・`Write` に限る
 
 ## セットアップ
@@ -50,7 +54,7 @@ name: Review deps PR
 
 on:
   pull_request:
-    types: [opened]
+    types: [opened, edited]
   workflow_dispatch:
     inputs:
       pr-number:
@@ -60,7 +64,12 @@ on:
 
 jobs:
   review_deps_pr:
-    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.user.login == 'dependabot[bot]'
+    # bot はバージョンが変わると PR タイトルを書き換える
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.pull_request.user.login == 'dependabot[bot]' &&
+       (github.event.action == 'opened' ||
+        (github.event.changes.title && github.event.pull_request.state == 'open')))
     uses: masutaka/actions/.github/workflows/review_deps_pr.yml@main
     permissions:
       contents: read
@@ -79,7 +88,7 @@ name: Review deps PR
 
 on:
   pull_request:
-    types: [opened]
+    types: [opened, edited]
   workflow_dispatch:
     inputs:
       pr-number:
@@ -89,7 +98,12 @@ on:
 
 jobs:
   review_deps_pr:
-    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.user.login == 'renovate[bot]'
+    # bot はバージョンが変わると PR タイトルを書き換える
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.pull_request.user.login == 'renovate[bot]' &&
+       (github.event.action == 'opened' ||
+        (github.event.changes.title && github.event.pull_request.state == 'open')))
     uses: masutaka/actions/.github/workflows/review_deps_pr.yml@main
     permissions:
       contents: read
