@@ -1,16 +1,9 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "description": "毎月 16 日は、いつでも PR が作られる",
-  "extends": ["config:recommended"],
-  "timezone": "Asia/Tokyo",
-  "schedule": ["* * 16 * *"],
-  "minimumReleaseAge": "7 days",
-  "prHourlyLimit": 0,
-  "prConcurrentLimit": 0,
-  "labels": ["dependencies"],
+  "extends": ["github>masutaka/renovate-config"],
   "packageRules": [
     {
-      "matchManagers": ["github-actions", "custom.regex"],
+      "matchManagers": ["custom.regex"],
       "addLabels": ["github_actions"]
     }
   ],
