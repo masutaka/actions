@@ -5,6 +5,7 @@
 以下のケースでは assignee を設定しない：
 - PR 作成者のユーザータイプが Bot である
 - すでに PR 作成時に assignee が設定されている
+- fork からの PR である（`GITHUB_TOKEN` が read-only になるため）
 
 ## Inputs
 

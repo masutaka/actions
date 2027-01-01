@@ -15,7 +15,12 @@ jobs:
     permissions:
       pull-requests: write
 
-    if: ${{ github.event.pull_request.user.type != 'Bot' && toJSON(github.event.pull_request.assignees) == '[]' }}
+    if: >-
+      ${{
+        github.event.pull_request.user.type != 'Bot' &&
+        toJSON(github.event.pull_request.assignees) == '[]' &&
+        github.event.pull_request.head.repo.full_name == github.repository
+      }}
 
     steps:
       - name: Add PR author as assignee
